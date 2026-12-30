@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2027 Has a Message For You ✨</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           ROOT VARIABLES & RESET
+           ========================================================= */
+        :root {
+            --gold: #ffd700;
+            --cyan: #00f2fe;
+            --magenta: #ff4b8b;
+            --purple: #a855f7;
+            --bg-dark: #04040e;
+            --glass: rgba(15, 12, 41, 0.62);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(ellipse at top, #1b1246 0%, #0b0920 50%, #04040e 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* =========================================================
+           CRITICAL FIX: ALL FULLSCREEN CANVASES & CURSOR ELEMENTS
+           STRICTLY HAVE pointer-events: none !important
+           ========================================================= */
+        #bg-canvas,
+        #cursor-canvas,
+        #cursor-ring,
+        #cursor-dot,
+        .progress-wrapper {
+            pointer-events: none !important;
+        }
+
+        #bg-canvas, #cursor-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+        }
+        #bg-canvas { z-index: 0; }
+        #cursor-canvas { z-index: 90; }
+
+        #cursor-ring {
+            position: fixed;
+            top: 0; left: 0;
+            width: 36px; height: 36px;
+            border: 2px solid rgba(255, 215, 0, 0.85);
+            border-radius: 50%;
+            z-index: 100;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+            box-shadow: 0 0 18px rgba(255, 215, 0, 0.55), inset 0 0 10px rgba(0, 242, 254, 0.35);
+            display: none;
+        }
+
+        #cursor-dot {
+            position: fixed;
+            top: 0; left: 0;
+            width: 7px; height: 7px;
+            background: #fff;
+            border-radius: 50%;
+            z-index: 101;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px var(--cyan), 0 0 22px var(--gold);
+            display: none;
+        }
+
+        @media (pointer: fine) {
+            #cursor-ring, #cursor-dot { display: block; }
+        }
+
+        #cursor-ring.active-hover {
+            width: 56px; height: 56px;
+            border-color: var(--cyan);
+            background: rgba(0, 242, 254, 0.14);
+            box-shadow: 0 0 26px rgba(0, 242, 254, 0.75);
+        }
+
+        /* =========================================================
+           TOP PROGRESS BAR (STEP 1 TO 5)
+           ========================================================= */
+        .progress-wrapper {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 40;
+            padding: 16px 20px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .progress-dots {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(10, 8, 28, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 8px 18px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .p-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            transition: all 0.35s ease;
+        }
+        .p-dot.active {
+            width: 26px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--gold), var(--magenta), var(--cyan));
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.7);
+        }
+        .p-dot.done {
+            background: var(--cyan);
+            box-shadow: 0 0 8px rgba(0, 242, 254, 0.6);
+        }
+
+        .p-label {
+            font-size: 0.72rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(255, 232, 163, 0.85);
+            font-weight: 500;
+        }
+
+        /* =========================================================
+           STAGE, PAGES & CLICKABILITY GUARANTEE
+           ========================================================= */
+        .app-stage {
+            position: relative;
+            z-index: 20;
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 84px 16px 36px;
+        }
+
+        .page {
+            display: none;
+            width: 100%;
+            max-width: 720px;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 20px;
+            opacity: 0;
+            transform: translateY(24px) scale(0.97);
+            transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            z-index: 30;
+        }
+
+        .page.active {
+            display: flex;
+            pointer-events: auto !important;
+        }
+
+        .page.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .glass-card {
+            position: relative;
+            z-index: 30;
+            width: 100%;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 215, 0, 0.24);
+            border-radius: 28px;
+            padding: 28px 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            pointer-events: auto !important;
+        }
+
+        @media (min-width: 640px) {
+            .glass-card { padding: 38px 36px; }
+        }
+
+        .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+        .gradient-text {
+            background: linear-gradient(90deg, var(--gold), #fff4b8, var(--magenta), var(--cyan), var(--gold));
+            background-size: 300% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 5s linear infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 0% center; }
+            100% { background-position: 300% center; }
+        }
+
+        .page-title {
+            font-size: clamp(1.65rem, 5vw, 2.55rem);
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .page-subtitle {
+            font-size: clamp(0.92rem, 2.5vw, 1.08rem);
+            color: rgba(214, 228, 255, 0.85);
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .from-badge {
+            display: none;
+            padding: 8px 20px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(255, 75, 139, 0.2), rgba(255, 215, 0, 0.2), rgba(0, 242, 254, 0.2));
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            color: #fff3b0;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .from-badge.show { display: inline-flex; align-items: center; gap: 6px; }
+
+        /* Buttons strictly clickable */
+        .btn {
+            position: relative;
+            z-index: 35;
+            pointer-events: auto !important;
+            cursor: pointer !important;
+            border: none;
+            outline: none;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 14px 32px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, background-position 0.3s ease;
+        }
+        .btn:active { transform: scale(0.96); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gold) 0%, var(--magenta) 50%, var(--cyan) 100%);
+            background-size: 200% auto;
+            color: #050510;
+            box-shadow: 0 10px 28px rgba(255, 75, 139, 0.45);
+        }
+        .btn-primary:hover {
+            background-position: right center;
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 14px 34px rgba(0, 242, 254, 0.55);
+        }
+
+        .btn-fire {
+            background: linear-gradient(135deg, #ff512f 0%, #f09819 50%, #ff4b8b 100%);
+            color: #fff;
+            box-shadow: 0 10px 28px rgba(255, 81, 47, 0.45);
+        }
+        .btn-fire:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 14px 34px rgba(255, 160, 0, 0.65);
+        }
+
+        .btn-whatsapp {
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            color: #fff;
+            box-shadow: 0 8px 24px rgba(37, 211, 102, 0.38);
+        }
+        .btn-outline {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: var(--cyan);
+            color: #fff;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 22px rgba(255, 215, 0, 0.45), 0 0 42px rgba(255, 75, 139, 0.25); transform: scale(1); }
+            50% { box-shadow: 0 0 34px rgba(0, 242, 254, 0.7), 0 0 60px rgba(255, 215, 0, 0.45); transform: scale(1.04); }
+        }
+        .pulse-btn { animation: pulseGlow 2.2s infinite ease-in-out; }
+        .hidden-step { display: none !important; }
+
+        /* =========================================================
+           PAGE 1: ORB / PORTAL
+           ========================================================= */
+        .orb-container {
+            position: relative;
+            width: 150px; height: 150px;
+            margin: 6px auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .orb-ring {
+            position: absolute; inset: 0;
+            border-radius: 50%;
+            border: 2px dashed rgba(255, 215, 0, 0.6);
+            animation: spinSlow 10s linear infinite;
+        }
+        .orb-ring-2 {
+            position: absolute; inset: 14px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 242, 254, 0.55);
+            border-top-color: transparent;
+            border-bottom-color: var(--magenta);
+            animation: spinReverse 6s linear infinite;
+        }
+        .orb-core {
+            width: 92px; height: 92px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fff6cc, var(--gold) 28%, var(--magenta) 68%, #2b0a4e 100%);
+            box-shadow: 0 0 35px rgba(255, 215, 0, 0.65), 0 0 70px rgba(255, 75, 139, 0.45);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900; font-size: 1.35rem; color: #050510;
+            animation: orbFloat 3.5s ease-in-out infinite;
+        }
+        @keyframes spinSlow { to { transform: rotate(360deg); } }
+        @keyframes spinReverse { to { transform: rotate(-360deg); } }
+        @keyframes orbFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-8px) scale(1.06); }
+        }
+
+        /* =========================================================
+           PAGE 2: HEAVY TAGS (FIRE + 3-STAGE BURN TO ASH)
+           ========================================================= */
+        .tags-arena {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin: 24px 0;
+            min-height: 110px;
+            align-items: center;
+        }
+        .heavy-tag {
+            position: relative;
+            z-index: 32;
+            pointer-events: auto !important;
+            cursor: pointer !important;
+            padding: 10px 20px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 120, 120, 0.35);
+            color: #ffd6e0;
+            font-size: 0.95rem;
+            font-weight: 500;
+            backdrop-filter: blur(8px);
+            animation: tagBob 3s ease-in-out infinite;
+            transition: transform 0.3s ease, opacity 0.6s ease, filter 0.6s ease, background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            user-select: none;
+        }
+        .heavy-tag:nth-child(2) { animation-delay: 0.4s; }
+        .heavy-tag:nth-child(3) { animation-delay: 0.8s; }
+        .heavy-tag:nth-child(4) { animation-delay: 1.2s; }
+        .heavy-tag:nth-child(5) { animation-delay: 1.6s; }
+        @keyframes tagBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .heavy-tag.burning {
+            background: linear-gradient(180deg, rgba(60, 16, 6, 0.95) 0%, rgba(165, 42, 10, 0.92) 60%, rgba(255, 110, 18, 0.85) 100%);
+            border: 1.5px solid #ff7b1c;
+            color: #fff3c4;
+            text-shadow: 0 0 8px rgba(255, 190, 60, 0.95), 0 0 16px rgba(255, 69, 0, 0.8);
+            box-shadow: 0 0 18px rgba(255, 94, 0, 0.78), 0 -6px 26px rgba(255, 175, 0, 0.55);
+            animation: fireShake 0.22s infinite alternate ease-in-out;
+            z-index: 36;
+        }
+        .heavy-tag.burning::before,
+        .heavy-tag.burning::after {
+            content: '';
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50% 50% 25% 25% / 75% 75% 25% 25%;
+            filter: blur(2.2px);
+            transform-origin: bottom center;
+        }
+        .heavy-tag.burning::before {
+            left: 10%; right: 10%; bottom: 65%; height: 22px;
+            background: radial-gradient(ellipse at bottom, #fff6a9 0%, #ffb703 38%, #ff4500 74%, transparent 100%);
+            opacity: 0.9;
+            animation: flameFlickerA 0.34s infinite alternate ease-in-out;
+        }
+        .heavy-tag.burning::after {
+            left: 22%; right: 22%; bottom: 72%; height: 28px;
+            background: radial-gradient(ellipse at bottom, #ffffff 0%, #ffd166 35%, #ff5a00 70%, transparent 100%);
+            opacity: 0.82;
+            animation: flameFlickerB 0.26s infinite alternate-reverse ease-in-out;
+        }
+        @keyframes fireShake {
+            0% { transform: translate(-1px, 0) rotate(-0.8deg) scale(1.03); }
+            100% { transform: translate(1px, -1.5px) rotate(0.7deg) scale(1.05); }
+        }
+        @keyframes flameFlickerA {
+            0% { transform: scaleY(0.85) skewX(-3deg); }
+            100% { transform: scaleY(1.22) skewX(4deg); }
+        }
+        @keyframes flameFlickerB {
+            0% { transform: scaleY(0.9) skewX(4deg); }
+            100% { transform: scaleY(1.3) skewX(-4deg); }
+        }
+
+        /* Stage 1: Incandescent flare */
+        .heavy-tag.burning-phase {
+            animation: fireShake 0.14s infinite alternate ease-in-out;
+            background: radial-gradient(circle, #ffffff 0%, #fff08a 30%, #ff7b00 68%, #d92600 100%);
+            border-color: #fff6c2;
+            color: #2b0600;
+            box-shadow: 0 0 32px rgba(255, 220, 100, 0.95), 0 -10px 44px rgba(255, 100, 0, 0.85);
+            transform: scale(1.06);
+            pointer-events: none;
+        }
+
+        /* Stage 2: Charcoal charring & crumble downward */
+        .heavy-tag.charring-phase {
+            animation: charCrumble 0.85s ease-in forwards;
+            background: linear-gradient(135deg, #2b2625 0%, #1c1918 55%, #3d1d14 100%);
+            border: 1.5px solid #ff4500;
+            color: rgba(180, 170, 165, 0.65);
+            text-shadow: 0 0 6px rgba(255, 69, 0, 0.85);
+            pointer-events: none;
+        }
+        @keyframes charCrumble {
+            0% { opacity: 1; transform: scale(1.02) rotate(0deg); filter: brightness(1); }
+            45% { opacity: 0.78; transform: scale(0.95) translateY(8px) rotate(-2.5deg); filter: grayscale(0.85) brightness(0.65) blur(1px); }
+            100% { opacity: 0; transform: scale(0.6) translateY(42px) rotate(6deg); filter: grayscale(1) brightness(0.3) blur(6px); }
+        }
+
+        .heavy-tag.burned {
+            animation: none;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none !important;
+        }
+        .heavy-tag.burned::before,
+        .heavy-tag.burned::after,
+        .heavy-tag.charring-phase::before,
+        .heavy-tag.charring-phase::after { display: none; }
+
+        .fire-hint {
+            font-size: 0.8rem;
+            color: rgba(255, 195, 120, 0.85);
+            margin-top: -8px;
+        }
+
+        .clean-slate-box {
+            display: none;
+            padding: 18px 24px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(0, 242, 254, 0.14), rgba(255, 215, 0, 0.14));
+            border: 1px solid rgba(0, 242, 254, 0.45);
+            color: #e0f7ff;
+            font-size: 1.08rem;
+            font-weight: 600;
+            animation: popIn 0.5s ease forwards;
+        }
+        .clean-slate-box.show { display: block; }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* =========================================================
+           PAGE 3: MYSTERY GIFT BOXES
+           ========================================================= */
+        .gifts-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            width: 100%;
+            margin: 22px 0;
+        }
+        @media (max-width: 480px) { .gifts-grid { gap: 10px; } }
+
+        .gift-box {
+            position: relative;
+            z-index: 32;
+            pointer-events: auto !important;
+            cursor: pointer !important;
+            aspect-ratio: 1 / 1.05;
+            border-radius: 22px;
+            padding: 16px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid transparent;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.4s ease;
+            animation: giftBounce 2.6s ease-in-out infinite;
+        }
+        .gift-box:nth-child(2) { animation-delay: 0.35s; }
+        .gift-box:nth-child(3) { animation-delay: 0.7s; }
+        @keyframes giftBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-9px); }
+        }
+        .gift-box.gold { border-color: rgba(255, 215, 0, 0.55); box-shadow: 0 10px 26px rgba(255, 215, 0, 0.22); }
+        .gift-box.cyan { border-color: rgba(0, 242, 254, 0.55); box-shadow: 0 10px 26px rgba(0, 242, 254, 0.22); }
+        .gift-box.magenta { border-color: rgba(255, 75, 139, 0.55); box-shadow: 0 10px 26px rgba(255, 75, 139, 0.22); }
+        .gift-box:hover { transform: scale(1.08) translateY(-6px); animation-play-state: paused; }
+        .gift-box.opened { animation: none; transform: scale(1.06); background: rgba(255, 255, 255, 0.14); }
+        .gift-box.dimmed { opacity: 0.35; transform: scale(0.92); animation: none; }
+
+        .gift-emoji { font-size: clamp(2.1rem, 7vw, 3.1rem); }
+        .gift-label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+
+        .gift-reveal {
+            display: none;
+            padding: 20px 22px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.12), rgba(255, 75, 139, 0.12), rgba(0, 242, 254, 0.12));
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            margin-top: 8px;
+            animation: popIn 0.5s ease forwards;
+        }
+        .gift-reveal.show { display: block; }
+
+        /* =========================================================
+           PAGE 4: 3D FLIP MANTRA CARDS
+           ========================================================= */
+        .flip-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            width: 100%;
+            margin: 20px 0;
+        }
+        @media (max-width: 600px) { .flip-grid { grid-template-columns: 1fr; gap: 12px; } }
+
+        .flip-card {
+            position: relative;
+            z-index: 32;
+            pointer-events: auto !important;
+            cursor: pointer !important;
+            background: transparent;
+            height: 185px;
+            perspective: 1000px;
+        }
+        @media (max-width: 600px) { .flip-card { height: 132px; } }
+
+        .flip-inner {
+            position: relative;
+            width: 100%; height: 100%;
+            text-align: center;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+
+        .flip-front, .flip-back {
+            position: absolute; inset: 0;
+            border-radius: 20px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        .flip-front {
+            background: linear-gradient(145deg, rgba(30, 22, 72, 0.85), rgba(15, 12, 41, 0.9));
+            border: 1.5px solid rgba(255, 215, 0, 0.45);
+        }
+        .flip-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(145deg, rgba(255, 75, 139, 0.22), rgba(0, 242, 254, 0.18));
+            border: 1.5px solid rgba(0, 242, 254, 0.65);
+        }
+        .flip-front .card-num { font-family: 'Orbitron', sans-serif; font-size: 1.25rem; color: var(--gold); margin-bottom: 6px; }
+        .flip-front .card-hint { font-size: 0.72rem; color: rgba(255, 255, 255, 0.6); margin-top: 8px; text-transform: uppercase; letter-spacing: 0.12em; }
+        .flip-back p { font-size: 0.88rem; line-height: 1.45; color: #fff; font-weight: 500; }
+
+        /* =========================================================
+           PAGE 5: GRAND FINALE & SHARE
+           ========================================================= */
+        .finale-year {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(3.6rem, 14vw, 6.2rem);
+            font-weight: 900;
+            line-height: 1;
+            filter: drop-shadow(0 0 28px rgba(255, 215, 0, 0.45));
+            animation: shimmer 4s linear infinite, orbFloat 4s ease-in-out infinite;
+        }
+        .share-row {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            margin-top: 14px;
+        }
+        @media (min-width: 540px) { .share-row { flex-direction: row; } }
+
+        .share-input {
+            flex: 1;
+            position: relative;
+            z-index: 35;
+            pointer-events: auto !important;
+            padding: 13px 16px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        .share-input::placeholder { color: rgba(255, 255, 255, 0.5); }
+        .share-input:focus { border-color: var(--cyan); }
+
+        #toast {
+            position: fixed;
+            bottom: 26px; left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: rgba(12, 10, 34, 0.95);
+            border: 1px solid rgba(0, 242, 254, 0.65);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.35s ease;
+            pointer-events: none !important;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+    <!-- Fullscreen Canvases (strictly pointer-events: none) -->
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="cursor-canvas"></canvas>
+
+    <!-- Desktop Magnetic Cursor -->
+    <div id="cursor-ring"></div>
+    <div id="cursor-dot"></div>
+
+    <!-- Top Progress Indicator -->
+    <header class="progress-wrapper">
+        <div class="progress-dots" aria-label="Journey Progress">
+            <span class="p-dot active" data-step="1"></span>
+            <span class="p-dot" data-step="2"></span>
+            <span class="p-dot" data-step="3"></span>
+            <span class="p-dot" data-step="4"></span>
+            <span class="p-dot" data-step="5"></span>
+        </div>
+        <div class="p-label" id="step-label">Step 1 of 5 &bull; The Beginning</div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="app-stage">
+
+        <!-- PAGE 1: TEASER / HOOK -->
+        <section class="page active visible" id="page-1" data-page="1">
+            <div class="glass-card" style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+                <div class="from-badge" id="from-badge-p1">
+                    🎁 A special surprise from <strong id="sender-name-p1"></strong>
+                </div>
+
+                <div class="orb-container">
+                    <div class="orb-ring"></div>
+                    <div class="orb-ring-2"></div>
+                    <div class="orb-core">2027</div>
+                </div>
+
+                <h1 class="page-title gradient-text font-serif">
+                    Wait... 2027 has a message for you
+                </h1>
+
+                <p class="page-subtitle">
+                    Before the clock resets, we prepared a tiny magical journey just for you.
+                </p>
+
+                <button type="button" id="unlock-btn" class="btn btn-primary pulse-btn interactive-target" style="margin-top:8px;">
+                    Unlock My 2027 ✨
+                </button>
+
+                <p style="font-size:0.78rem; color:rgba(255,255,255,0.58); margin-top:4px;">
+                    (Take 30 seconds to open your surprise)
+                </p>
+            </div>
+        </section>
+
+        <!-- PAGE 2: LET GO OF 2026 (BURN TO ASH) -->
+        <section class="page" id="page-2" data-page="2">
+            <div class="glass-card" style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+                <h2 class="page-title gradient-text font-serif">
+                    Before we enter 2027...
+                </h2>
+                <p class="page-subtitle">
+                    Let’s leave the heavy things behind in 2026.
+                </p>
+
+                <div class="tags-arena" id="tags-arena">
+                    <span class="heavy-tag interactive-target">Stress 😮‍💨</span>
+                    <span class="heavy-tag interactive-target">Doubt 🌫️</span>
+                    <span class="heavy-tag interactive-target">Overthinking 🌀</span>
+                    <span class="heavy-tag interactive-target">Bad Days 🌧️</span>
+                    <span class="heavy-tag interactive-target">Fear 🫣</span>
+                </div>
+
+                <p class="fire-hint" id="fire-hint">
+                    Tap any heavy thing to set it on fire before letting go 🔥
+                </p>
+
+                <div class="clean-slate-box" id="clean-slate-box">
+                    🔥 2026 weight burned to ash! Ready for a lighter 2027?
+                </div>
+
+                <button type="button" id="burn-btn" class="btn btn-fire interactive-target">
+                    Burn &amp; Let Go 🔥
+                </button>
+
+                <button type="button" id="p2-next-btn" class="btn btn-primary pulse-btn hidden-step interactive-target" style="margin-top:8px;">
+                    Next → Open 2027 Surprise ✨
+                </button>
+            </div>
+        </section>
+
+        <!-- PAGE 3: MYSTERY GIFT BOXES -->
+        <section class="page" id="page-3" data-page="3">
+            <div class="glass-card" style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+                <h2 class="page-title gradient-text font-serif">
+                    Pick ONE Mystery Box
+                </h2>
+                <p class="page-subtitle">
+                    Your 2027 energy is hidden inside... Trust your instinct!
+                </p>
+
+                <div class="gifts-grid">
+                    <button type="button" class="gift-box gold interactive-target" data-gift="gold">
+                        <span class="gift-emoji">🎁</span>
+                        <span class="gift-label" style="color:var(--gold);">Gold</span>
+                    </button>
+                    <button type="button" class="gift-box cyan interactive-target" data-gift="cyan">
+                        <span class="gift-emoji">🎁</span>
+                        <span class="gift-label" style="color:var(--cyan);">Cyan</span>
+                    </button>
+                    <button type="button" class="gift-box magenta interactive-target" data-gift="magenta">
+                        <span class="gift-emoji">🎁</span>
+                        <span class="gift-label" style="color:var(--magenta);">Magenta</span>
+                    </button>
+                </div>
+
+                <div class="gift-reveal" id="gift-reveal">
+                    <div id="gift-title" style="font-weight:700; color:var(--gold); margin-bottom:6px; font-size:1.05rem;"></div>
+                    <p id="gift-message" style="font-size:0.98rem; line-height:1.55; color:#fff;"></p>
+                </div>
+
+                <button type="button" id="p3-next-btn" class="btn btn-primary pulse-btn hidden-step interactive-target" style="margin-top:10px;">
+                    There is one more secret →
+                </button>
+            </div>
+        </section>
+
+        <!-- PAGE 4: 3D FLIP MANTRA CARDS -->
+        <section class="page" id="page-4" data-page="4">
+            <div class="glass-card" style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+                <h2 class="page-title gradient-text font-serif">
+                    Tap each card to reveal your 2027 Mantra
+                </h2>
+                <p class="page-subtitle">
+                    Three reminders to carry with you all year long.
+                </p>
+
+                <div class="flip-grid">
+                    <div class="flip-card interactive-target">
+                        <div class="flip-inner">
+                            <div class="flip-front">
+                                <div class="card-num">1.</div>
+                                <div style="font-weight:600; font-size:1.05rem;">Mindset</div>
+                                <div class="card-hint">Tap to flip ✨</div>
+                            </div>
+                            <div class="flip-back">
+                                <p>“Yesterday is history, 2027 is your blank canvas—paint it bold.”</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flip-card interactive-target">
+                        <div class="flip-inner">
+                            <div class="flip-front">
+                                <div class="card-num">2.</div>
+                                <div style="font-weight:600; font-size:1.05rem;">Hustle</div>
+                                <div class="card-hint">Tap to flip 🔥</div>
+                            </div>
+                            <div class="flip-back">
+                                <p>“Small daily steps &gt; Big empty plans. Consistency wins in 2027.”</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flip-card interactive-target">
+                        <div class="flip-inner">
+                            <div class="flip-front">
+                                <div class="card-num">3.</div>
+                                <div style="font-weight:600; font-size:1.05rem;">Peace</div>
+                                <div class="card-hint">Tap to flip 💫</div>
+                            </div>
+                            <div class="flip-back">
+                                <p>“Pudhu varusham, pudhu aarambam—protect your peace and chase your dreams!”</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="flip-progress" style="font-size:0.82rem; color:rgba(0,242,254,0.85);">
+                    Flipped: 0 / 3 cards
+                </p>
+
+                <button type="button" id="p4-next-btn" class="btn btn-primary hidden-step interactive-target" style="margin-top:6px;">
+                    Enter 2027 Finale 🎉
+                </button>
+            </div>
+        </section>
+
+        <!-- PAGE 5: GRAND FINALE & SHARE -->
+        <section class="page" id="page-5" data-page="5">
+            <div class="glass-card" style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+                <div class="from-badge" id="from-badge-p5">
+                    💌 From: <strong id="sender-name-p5"></strong>
+                </div>
+
+                <p style="letter-spacing:0.22em; text-transform:uppercase; color:var(--magenta); font-weight:600; font-size:0.9rem;">
+                    Happy New Year
+                </p>
+
+                <div class="finale-year gradient-text">2027!</div>
+
+                <p class="page-subtitle" style="font-size:1.02rem; color:#f1f5f9;">
+                    May this year bring you unshakeable courage, loud laughter, meaningful victories, and peace in every step. You deserve an unforgettable chapter ahead! ✨
+                </p>
+
+                <div style="width:100%; margin-top:10px; padding-top:18px; border-top:1px solid rgba(255,255,255,0.12);">
+                    <p style="font-size:0.9rem; font-weight:600; color:var(--gold); margin-bottom:4px;">
+                        🚀 Send this 2027 surprise with YOUR name!
+                    </p>
+                    <div class="share-row">
+                        <input id="name-input" class="share-input interactive-target" type="text" maxlength="28" placeholder="Type your name...">
+                        <button type="button" id="whatsapp-btn" class="btn btn-whatsapp interactive-target" style="padding:12px 22px; font-size:0.92rem;">
+                            Share on WhatsApp
+                        </button>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px;">
+                        <button type="button" id="copy-link-btn" class="btn btn-outline interactive-target" style="padding:10px 20px; font-size:0.84rem;">
+                            📋 Copy Link
+                        </button>
+                        <button type="button" id="replay-btn" class="btn btn-outline interactive-target" style="padding:10px 20px; font-size:0.84rem;">
+                            🔄 Replay Journey
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="toast">Link copied! 📋✨</div>
+
+    <script>
+        /* =========================================================
+           1. STATE, PERSONALIZATION & NAVIGATION
+           ========================================================= */
+        let currentPage = 1;
+        let isFinale = false;
+        let giftOpened = false;
+
+        const stepLabels = {
+            1: 'Step 1 of 5 • The Beginning',
+            2: 'Step 2 of 5 • Let Go of 2026',
+            3: 'Step 3 of 5 • Mystery Blessing',
+            4: 'Step 4 of 5 • Your 2027 Mantra',
+            5: 'Step 5 of 5 • Grand Finale 🎉'
+        };
+
+        const giftBlessings = {
+            gold: {
+                title: '🏆 Golden Comeback Energy!',
+                msg: '2027 is your Comeback Year! Konjam kashtam irunthalum, namma muyarchiya vittura koodathu—victory is closer than you think!'
+            },
+            cyan: {
+                title: '💎 Breakthrough & Clarity Energy!',
+                msg: 'Your quiet hard work is about to make loud noise! Pudhu opportunities, smart moves, and big wins are lining up for you in 2027.'
+            },
+            magenta: {
+                title: '💖 Unstoppable Joy Energy!',
+                msg: 'May 2027 fill your life with genuine people, unexpected blessings, and endless reasons to smile. Keep shining bold!'
+            }
+        };
+
+        function updateProgress(step) {
+            document.querySelectorAll('.p-dot').forEach(dot => {
+                const s = Number(dot.dataset.step);
+                dot.classList.remove('active', 'done');
+                if (s === step) dot.classList.add('active');
+                else if (s < step) dot.classList.add('done');
+            });
+            const label = document.getElementById('step-label');
+            if (label) label.textContent = stepLabels[step] || '';
+        }
+
+        function goToPage(num) {
+            const target = Number(num);
+            if (!target || target === currentPage) return;
+
+            const oldPage = document.getElementById(`page-${currentPage}`);
+            const newPage = document.getElementById(`page-${target}`);
+            if (!newPage) return;
+
+            if (oldPage) {
+                oldPage.classList.remove('visible');
+            }
+
+            setTimeout(() => {
+                if (oldPage) oldPage.classList.remove('active');
+                currentPage = target;
+                isFinale = (target === 5);
+
+                newPage.classList.add('active');
+                void newPage.offsetWidth;
+                newPage.classList.add('visible');
+
+                updateProgress(target);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                if (isFinale) {
+                    for (let i = 0; i < 4; i++) {
+                        setTimeout(() => fireworks.push(new Firework(true)), i * 280);
+                    }
+                }
+            }, 260);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2400);
+        }
+
+        function getShareUrl() {
+            const input = document.getElementById('name-input');
+            const name = input ? input.value.trim() : '';
+            const base = window.location.href.split('?')[0];
+            return name ? `${base}?from=${encodeURIComponent(name)}` : base;
+        }
+
+        /* =========================================================
+           2. PARTICLE & FIREWORKS ENGINE
+           ========================================================= */
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        const cursorCanvas = document.getElementById('cursor-canvas');
+        const cCtx = cursorCanvas.getContext('2d');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        const palette = ['#ffd700', '#00f2fe', '#ff4b8b', '#a855f7', '#ffffff', '#ff9f43'];
+        const fireColors = ['#fff5a8', '#ffd166', '#ff9f1c', '#ff5a00', '#e63946'];
+        const ashColors = ['#6e6a68', '#524e4d', '#3a3635', '#8c8682', '#262322'];
+
+        const stars = [];
+        const fireworks = [];
+        const fwParticles = [];
+        const cometPoints = [];
+        const trailParticles = [];
+        const fireParticles = [];
+        const ashParticles = [];
+
+        let mouse = { x: -200, y: -200 };
+        let ringPos = { x: -200, y: -200 };
+
+        function resizeCanvases() {
+            width = bgCanvas.width = cursorCanvas.width = window.innerWidth;
+            height = bgCanvas.height = cursorCanvas.height = window.innerHeight;
+        }
+
+        function initStars() {
+            stars.length = 0;
+            const count = Math.min(120, Math.floor((width * height) / 9000));
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 1.7 + 0.35,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: Math.random() * 0.025 + 0.008
+                });
+            }
+        }
+
+        class Firework {
+            constructor(instantHigh = false) {
+                this.x = Math.random() * width * 0.8 + width * 0.1;
+                this.y = instantHigh ? height * 0.72 : height;
+                this.targetY = Math.random() * (height * 0.42) + height * 0.1;
+                this.speed = Math.random() * 3.5 + 6;
+                this.color = palette[Math.floor(Math.random() * palette.length)];
+                this.exploded = false;
+            }
+            update() {
+                this.y -= this.speed;
+                if (this.y <= this.targetY) {
+                    this.exploded = true;
+                    const count = isFinale ? 50 : 32;
+                    for (let i = 0; i < count; i++) {
+                        const angle = (Math.PI * 2 / count) * i;
+                        const spd = Math.random() * 4.2 + 1.2;
+                        fwParticles.push({
+                            x: this.x, y: this.y,
+                            vx: Math.cos(angle) * spd,
+                            vy: Math.sin(angle) * spd,
+                            alpha: 1,
+                            decay: Math.random() * 0.015 + 0.011,
+                            color: this.color,
+                            size: Math.random() * 2.4 + 1.2
+                        });
+                    }
+                }
+            }
+            draw() {
+                bgCtx.beginPath();
+                bgCtx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+                bgCtx.fillStyle = this.color;
+                bgCtx.fill();
+            }
+        }
+
+        function spawnSparkBurst(x, y, count = 22) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 5.8 + 1.5;
+                trailParticles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 0.5,
+                    size: Math.random() * 3.5 + 1.4,
+                    alpha: 1,
+                    decay: Math.random() * 0.02 + 0.015,
+                    color: palette[Math.floor(Math.random() * palette.length)]
+                });
+            }
+        }
+
+        function spawnFireBurst(x, y, count = 28) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4.2 + 1.2;
+                fireParticles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed * 0.7,
+                    vy: Math.sin(angle) * speed - 2.1,
+                    size: Math.random() * 5.5 + 2.5,
+                    alpha: 0.95,
+                    decay: Math.random() * 0.022 + 0.016,
+                    color: fireColors[Math.floor(Math.random() * fireColors.length)],
+                    isSmoke: false
+                });
+            }
+        }
+
+        function spawnAshBurst(x, y, spreadW = 80, count = 28) {
+            for (let i = 0; i < count; i++) {
+                const isSmoke = Math.random() < 0.25;
+                if (isSmoke) {
+                    fireParticles.push({
+                        x: x + (Math.random() - 0.5) * spreadW,
+                        y: y + (Math.random() - 0.5) * 14,
+                        vx: (Math.random() - 0.5) * 0.9,
+                        vy: -(Math.random() * 1.8 + 0.8),
+                        size: Math.random() * 10 + 7,
+                        alpha: 0.42,
+                        decay: 0.009,
+                        color: '#3f3a37',
+                        isSmoke: true
+                    });
+                } else {
+                    const isEmber = Math.random() < 0.18;
+                    ashParticles.push({
+                        x: x + (Math.random() - 0.5) * spreadW,
+                        y: y + (Math.random() - 0.5) * 18,
+                        vx: (Math.random() - 0.5) * 1.8,
+                        vy: Math.random() * 1.8 + 0.7,
+                        w: Math.random() * 5 + 2.5,
+                        h: Math.random() * 3.5 + 1.5,
+                        rot: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.14,
+                        swayPhase: Math.random() * Math.PI * 2,
+                        alpha: 0.92,
+                        decay: Math.random() * 0.008 + 0.005,
+                        color: isEmber ? '#ff6a00' : ashColors[Math.floor(Math.random() * ashColors.length)],
+                        isEmber
+                    });
+                }
+            }
+        }
+
+        function emitBurningTagParticles() {
+            if (currentPage !== 2) return;
+            document.querySelectorAll('.heavy-tag.burning').forEach(tag => {
+                const rect = tag.getBoundingClientRect();
+                if (!rect.width) return;
+                for (let i = 0; i < 2; i++) {
+                    fireParticles.push({
+                        x: rect.left + Math.random() * rect.width,
+                        y: rect.top + Math.random() * (rect.height * 0.5),
+                        vx: (Math.random() - 0.5) * 0.9,
+                        vy: -(Math.random() * 2.2 + 1.2),
+                        size: Math.random() < 0.35 ? Math.random() * 2.4 + 1.1 : Math.random() * 6.5 + 3.5,
+                        alpha: 0.9,
+                        decay: 0.025,
+                        color: fireColors[Math.floor(Math.random() * fireColors.length)],
+                        isSmoke: false
+                    });
+                }
+            });
+        }
+
+        /* =========================================================
+           3. PAGE INTERACTION HANDLERS (BOUND SAFELY ON DOMContentLoaded)
+           ========================================================= */
+        document.addEventListener('DOMContentLoaded', () => {
+            resizeCanvases();
+            initStars();
+
+            // Personalization (?from=Name)
+            const fromName = (new URLSearchParams(window.location.search).get('from') || '').trim();
+            if (fromName) {
+                document.getElementById('sender-name-p1').textContent = fromName;
+                document.getElementById('sender-name-p5').textContent = fromName;
+                document.getElementById('from-badge-p1').classList.add('show');
+                document.getElementById('from-badge-p5').classList.add('show');
+            }
+
+            // Page 1 -> Page 2
+            document.getElementById('unlock-btn').addEventListener('click', () => goToPage(2));
+
+            // Page 2: Toggle fire on tags
+            document.querySelectorAll('.heavy-tag').forEach(tag => {
+                tag.addEventListener('click', () => {
+                    if (tag.classList.contains('burned')) return;
+                    const active = tag.classList.toggle('burning');
+                    if (active) {
+                        const r = tag.getBoundingClientRect();
+                        spawnFireBurst(r.left + r.width / 2, r.top + r.height / 2, 20);
+                    }
+                });
+            });
+
+            // Page 2: Burn & Let Go (3-stage disintegration to ash)
+            document.getElementById('burn-btn').addEventListener('click', () => {
+                const allTags = Array.from(document.querySelectorAll('.heavy-tag'));
+                const burningTags = allTags.filter(t => t.classList.contains('burning') && !t.classList.contains('burned'));
+                const targets = burningTags.length > 0 ? burningTags : allTags;
+                const burnBtn = document.getElementById('burn-btn');
+
+                burnBtn.disabled = true;
+                document.getElementById('fire-hint').style.display = 'none';
+
+                targets.forEach((tag, idx) => {
+                    const start = idx * 140;
+                    setTimeout(() => {
+                        tag.classList.remove('burning');
+                        tag.classList.add('burning-phase');
+                        const r = tag.getBoundingClientRect();
+                        spawnFireBurst(r.left + r.width / 2, r.top + r.height / 2, 30);
+                    }, start);
+
+                    setTimeout(() => {
+                        tag.classList.remove('burning-phase');
+                        tag.classList.add('charring-phase');
+                        const r = tag.getBoundingClientRect();
+                        spawnAshBurst(r.left + r.width / 2, r.top + r.height / 2, r.width, 30);
+                    }, start + 400);
+
+                    setTimeout(() => {
+                        tag.classList.remove('charring-phase');
+                        tag.classList.add('burned');
+                    }, start + 1200);
+                });
+
+                // Disintegrate remaining unselected tags too
+                if (burningTags.length > 0) {
+                    const extra = targets.length * 140 + 180;
+                    allTags.forEach(tag => {
+                        if (!targets.includes(tag) && !tag.classList.contains('burned')) {
+                            setTimeout(() => {
+                                tag.classList.add('charring-phase');
+                                const r = tag.getBoundingClientRect();
+                                spawnAshBurst(r.left + r.width / 2, r.top + r.height / 2, r.width, 18);
+                            }, extra);
+                            setTimeout(() => {
+                                tag.classList.remove('charring-phase');
+                                tag.classList.add('burned');
+                            }, extra + 800);
+                        }
+                    });
+                }
+
+                const wait = targets.length * 140 + 1100;
+                setTimeout(() => {
+                    burnBtn.classList.add('hidden-step');
+                    document.getElementById('clean-slate-box').classList.add('show');
+                    document.getElementById('p2-next-btn').classList.remove('hidden-step');
+                    fireworks.push(new Firework(true));
+                }, wait);
+            });
+
+            // Page 2 -> Page 3
+            document.getElementById('p2-next-btn').addEventListener('click', () => goToPage(3));
+
+            // Page 3: Mystery Gift Boxes
+            document.querySelectorAll('.gift-box').forEach(box => {
+                box.addEventListener('click', () => {
+                    if (giftOpened) return;
+                    giftOpened = true;
+                    const key = box.dataset.gift;
+                    const r = box.getBoundingClientRect();
+                    spawnSparkBurst(r.left + r.width / 2, r.top + r.height / 2, 36);
+                    fireworks.push(new Firework(true));
+
+                    document.querySelectorAll('.gift-box').forEach(b => {
+                        if (b === box) {
+                            b.classList.add('opened');
+                            b.querySelector('.gift-emoji').textContent = '🎉';
+                        } else {
+                            b.classList.add('dimmed');
+                        }
+                    });
+
+                    const blessing = giftBlessings[key];
+                    document.getElementById('gift-title').textContent = blessing.title;
+                    document.getElementById('gift-message').textContent = blessing.msg;
+                    document.getElementById('gift-reveal').classList.add('show');
+                    document.getElementById('p3-next-btn').classList.remove('hidden-step');
+                });
+            });
+
+            // Page 3 -> Page 4
+            document.getElementById('p3-next-btn').addEventListener('click', () => goToPage(4));
+
+            // Page 4: 3D Flip Mantra Cards
+            document.querySelectorAll('.flip-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    card.classList.toggle('flipped');
+                    const r = card.getBoundingClientRect();
+                    spawnSparkBurst(r.left + r.width / 2, r.top + r.height / 2, 16);
+
+                    const count = document.querySelectorAll('.flip-card.flipped').length;
+                    document.getElementById('flip-progress').textContent = `Flipped: ${count} / 3 cards`;
+
+                    const nextBtn = document.getElementById('p4-next-btn');
+                    if (count > 0) nextBtn.classList.remove('hidden-step');
+                    if (count === 3) {
+                        nextBtn.classList.add('pulse-btn');
+                        fireworks.push(new Firework(true));
+                    }
+                });
+            });
+
+            // Page 4 -> Page 5
+            document.getElementById('p4-next-btn').addEventListener('click', () => goToPage(5));
+
+            // Page 5: WhatsApp, Copy, Replay
+            document.getElementById('whatsapp-btn').addEventListener('click', () => {
+                const name = document.getElementById('name-input').value.trim();
+                const link = getShareUrl();
+                const msg = name
+                    ? `✨ *Wait... 2027 has a message for you!* ✨\n\n${name} sent you a magical 5-step New Year surprise! Open this link:\n${link}`
+                    : `✨ *Wait... 2027 has a message for you!* ✨\n\nOpen this magical 5-step New Year surprise:\n${link}`;
+                window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+            });
+
+            document.getElementById('copy-link-btn').addEventListener('click', () => {
+                const temp = document.createElement('input');
+                temp.value = getShareUrl();
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                showToast('Custom 2027 link copied! 📋✨');
+            });
+
+            document.getElementById('replay-btn').addEventListener('click', () => {
+                document.querySelectorAll('.heavy-tag').forEach(t => {
+                    t.classList.remove('burned', 'burning', 'burning-phase', 'charring-phase');
+                });
+                document.getElementById('fire-hint').style.display = 'block';
+                document.getElementById('clean-slate-box').classList.remove('show');
+                const burnBtn = document.getElementById('burn-btn');
+                burnBtn.disabled = false;
+                burnBtn.classList.remove('hidden-step');
+                document.getElementById('p2-next-btn').classList.add('hidden-step');
+
+                giftOpened = false;
+                document.querySelectorAll('.gift-box').forEach(b => {
+                    b.classList.remove('opened', 'dimmed');
+                    b.querySelector('.gift-emoji').textContent = '🎁';
+                });
+                document.getElementById('gift-reveal').classList.remove('show');
+                document.getElementById('p3-next-btn').classList.add('hidden-step');
+
+                document.querySelectorAll('.flip-card').forEach(c => c.classList.remove('flipped'));
+                document.getElementById('flip-progress').textContent = 'Flipped: 0 / 3 cards';
+                const p4Btn = document.getElementById('p4-next-btn');
+                p4Btn.classList.add('hidden-step');
+                p4Btn.classList.remove('pulse-btn');
+
+                goToPage(1);
+            });
+
+            // Pointer & Cursor Listeners
+            const cursorRing = document.getElementById('cursor-ring');
+            const cursorDot = document.getElementById('cursor-dot');
+
+            function onMove(x, y) {
+                mouse.x = x;
+                mouse.y = y;
+                cometPoints.push({ x, y });
+                if (cometPoints.length > 20) cometPoints.shift();
+                trailParticles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: (Math.random() - 0.5) * 1.4 - 0.3,
+                    size: Math.random() * 2.5 + 1,
+                    alpha: 0.9,
+                    decay: 0.032,
+                    color: palette[Math.floor(Math.random() * palette.length)]
+                });
+            }
+
+            window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+            window.addEventListener('touchmove', e => {
+                if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+
+            window.addEventListener('click', e => spawnSparkBurst(e.clientX, e.clientY, 18));
+            window.addEventListener('touchstart', e => {
+                if (e.touches[0]) spawnSparkBurst(e.touches[0].clientX, e.touches[0].clientY, 18);
+            }, { passive: true });
+
+            document.addEventListener('mouseover', e => {
+                if (e.target.closest('.interactive-target, button, input, .flip-card')) {
+                    cursorRing.classList.add('active-hover');
+                }
+            });
+            document.addEventListener('mouseout', e => {
+                if (e.target.closest('.interactive-target, button, input, .flip-card')) {
+                    cursorRing.classList.remove('active-hover');
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                resizeCanvases();
+                initStars();
+            });
+
+            // Main Loop
+            let frame = 0;
+            function animate() {
+                frame++;
+                bgCtx.fillStyle = 'rgba(4, 4, 14, 0.25)';
+                bgCtx.fillRect(0, 0, width, height);
+
+                stars.forEach(s => {
+                    s.phase += s.speed;
+                    const op = (Math.sin(s.phase) + 1) / 2 * 0.85 + 0.15;
+                    bgCtx.beginPath();
+                    bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    bgCtx.fillStyle = `rgba(255,255,255,${op})`;
+                    bgCtx.fill();
+                });
+
+                if (isFinale && frame % 38 === 0) fireworks.push(new Firework());
+                else if (!isFinale && frame % 250 === 0) fireworks.push(new Firework());
+
+                for (let i = fireworks.length - 1; i >= 0; i--) {
+                    fireworks[i].update();
+                    fireworks[i].draw();
+                    if (fireworks[i].exploded) fireworks.splice(i, 1);
+                }
+
+                for (let i = fwParticles.length - 1; i >= 0; i--) {
+                    const p = fwParticles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.04;
+                    p.alpha -= p.decay;
+                    if (p.alpha <= 0) { fwParticles.splice(i, 1); continue; }
+                    bgCtx.save();
+                    bgCtx.globalAlpha = p.alpha;
+                    bgCtx.beginPath();
+                    bgCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    bgCtx.fillStyle = p.color;
+                    bgCtx.fill();
+                    bgCtx.restore();
+                }
+
+                // Foreground interactive canvas
+                cCtx.clearRect(0, 0, width, height);
+
+                emitBurningTagParticles();
+                for (let i = fireParticles.length - 1; i >= 0; i--) {
+                    const p = fireParticles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.alpha -= p.decay;
+                    if (p.isSmoke) p.size += 0.25;
+                    if (p.alpha <= 0) { fireParticles.splice(i, 1); continue; }
+                    cCtx.save();
+                    cCtx.globalAlpha = p.alpha;
+                    cCtx.beginPath();
+                    cCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    cCtx.fillStyle = p.color;
+                    cCtx.fill();
+                    cCtx.restore();
+                }
+
+                for (let i = ashParticles.length - 1; i >= 0; i--) {
+                    const a = ashParticles[i];
+                    a.swayPhase += 0.06;
+                    a.x += a.vx + Math.sin(a.swayPhase) * 0.45;
+                    a.y += a.vy;
+                    a.rot += a.rotSpeed;
+                    a.alpha -= a.decay;
+                    if (a.alpha <= 0 || a.y > height + 20) { ashParticles.splice(i, 1); continue; }
+                    cCtx.save();
+                    cCtx.translate(a.x, a.y);
+                    cCtx.rotate(a.rot);
+                    cCtx.globalAlpha = a.alpha;
+                    cCtx.fillStyle = a.color;
+                    cCtx.fillRect(-a.w / 2, -a.h / 2, a.w, a.h);
+                    cCtx.restore();
+                }
+
+                if (cometPoints.length > 2) {
+                    for (let i = 1; i < cometPoints.length; i++) {
+                        const p1 = cometPoints[i - 1];
+                        const p2 = cometPoints[i];
+                        const t = i / cometPoints.length;
+                        const col = i % 3 === 0 ? `rgba(255,215,0,${t * 0.65})` : (i % 3 === 1 ? `rgba(0,242,254,${t * 0.65})` : `rgba(255,75,139,${t * 0.65})`);
+                        cCtx.beginPath();
+                        cCtx.moveTo(p1.x, p1.y);
+                        cCtx.lineTo(p2.x, p2.y);
+                        cCtx.strokeStyle = col;
+                        cCtx.lineWidth = t * 5;
+                        cCtx.lineCap = 'round';
+                        cCtx.stroke();
+                    }
+                    cometPoints.shift();
+                }
+
+                for (let i = trailParticles.length - 1; i >= 0; i--) {
+                    const p = trailParticles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.03;
+                    p.alpha -= p.decay;
+                    if (p.alpha <= 0) { trailParticles.splice(i, 1); continue; }
+                    cCtx.save();
+                    cCtx.globalAlpha = p.alpha;
+                    cCtx.beginPath();
+                    cCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    cCtx.fillStyle = p.color;
+                    cCtx.fill();
+                    cCtx.restore();
+                }
+
+                ringPos.x += (mouse.x - ringPos.x) * 0.18;
+                ringPos.y += (mouse.y - ringPos.y) * 0.18;
+                cursorRing.style.left = `${ringPos.x}px`;
+                cursorRing.style.top = `${ringPos.y}px`;
+                cursorDot.style.left = `${mouse.x}px`;
+                cursorDot.style.top = `${mouse.y}px`;
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        });
+    </script>
+</body>
+</html>
